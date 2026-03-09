@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>India Intraday Screener</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>"
+    />
+  </head>
+  <body>
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="header-left">
+        <h1 class="app-title">
+          <span class="flag">IN</span>
+          India Intraday Screener
+          <span class="badge badge-timeframe">1-MIN</span>
+        </h1>
+      </div>
+      <div class="header-right">
+        <div class="theme-switcher">
+          <button class="theme-btn active" data-theme="dark" title="Dark theme">
+            🌙
+          </button>
+          <button class="theme-btn" data-theme="light" title="Light theme">
+            ☀️
+          </button>
+          <button class="theme-btn" data-theme="amber" title="Amber theme">
+            🔥
+          </button>
+        </div>
+        <span id="clock" class="clock"></span>
+        <span id="market-status" class="market-status closed">Closed</span>
+        <button id="btn-refresh" class="btn-refresh" title="Refresh Data">
+          ↻ Refresh
+        </button>
+      </div>
+    </header>
+
+    <!-- TABS -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="premarket">
+        <span class="tab-icon">✨</span> Pre-Market Intelligence
+      </button>
+      <button class="tab" data-tab="screener">
+        <span class="tab-icon">🔽</span> Stock Screener
+        <span class="badge badge-timeframe-sm">1m</span>
+      </button>
+      <button class="tab" data-tab="news">
+        <span class="tab-icon">📰</span> Market News
+      </button>
+      <button class="tab" data-tab="trading">
+        <span class="tab-icon">&#x26A1;</span> Auto Trading
+        <span id="trading-mode-badge" class="badge badge-timeframe-sm"
+          >PAPER</span
+        >
+      </button>
+    </nav>
+
+    <!-- LOADING OVERLAY -->
+    <div id="loading-overlay" class="loading-overlay">
+      <div class="loader">
+        <div class="spinner"></div>
+        <p id="loading-message">Initializing screener...</p>
+      </div>
+    </div>
+
+    <!-- ==================== TAB: PRE-MARKET INTELLIGENCE ==================== -->
+    <div id="tab-premarket" class="tab-content active">
+      <div class="premarket-grid">
+        <!-- Trading Bias -->
+        <div class="card card-bias">
+          <h3 class="card-title"><span class="icon">✅</span> TRADING BIAS</h3>
+          <div class="bias-score-container">
+            <div id="bias-score" class="bias-score bearish">-26.2</div>
+            <div id="bias-label" class="bias-label">BEARISH</div>
+          </div>
+          <div class="bias-bar-container">
+            <div id="bias-bar" class="bias-bar" style="width: 37%"></div>
+          </div>
+          <div class="bias-bar-labels">
+            <span>-100 (Bearish)</span>
+            <span>to</span>
+            <span>+100 (Bullish)</span>
+          </div>
+        </div>
+
+        <!-- FII/DII Activity -->
+        <div class="card card-fiidii">
+          <h3 class="card-title">
+            <span class="icon">🏛️</span> FII / DII ACTIVITY
+          </h3>
+          <div class="fii-section">
+            <div class="fii-row">
+              <span class="fii-label">FII / FPI</span>
+              <span id="fii-signal" class="badge badge-bearish">BEARISH</span>
+            </div>
+            <div class="fii-details">
+              <span
+                >Buy: <span id="fii-buy" class="text-green">₹0 Cr</span></span
+              >
+              <span
+                >Sell: <span id="fii-sell" class="text-red">₹0 Cr</span></span
+              >
+              <span>Net: <span id="fii-net" class="text-red">₹0 Cr</span></span>
+            </div>
+          </div>
+          <div class="dii-section">
+            <div class="fii-row">
+              <span class="fii-label">DII</span>
+              <span id="dii-signal" class="badge badge-bullish">BULLISH</span>
+            </div>
+            <div class="fii-details">
+              <span
+                >Buy: <span id="dii-buy" class="text-green">₹0 Cr</span></span
+              >
+              <span
+                >Sell: <span id="dii-sell" class="text-red">₹0 Cr</span></span
+              >
+              <span
+                >Net: <span id="dii-net" class="text-green">₹0 Cr</span></span
+              >
+            </div>
+          </div>
+          <div id="fii-date" class="fii-date">Data: --</div>
+        </div>
+
+        <!-- Key Headlines -->
+        <div class="card card-headlines">
+          <h3 class="card-title"><span class="icon">⚡</span> KEY HEADLINES</h3>
+          <div id="key-headlines" class="headlines-list">
+            <p class="text-muted">Loading headlines...</p>
+          </div>
+        </div>
+
+        <!-- Bias Factors -->
+        <div class="card card-factors">
+          <h3 class="card-title"><span class="icon">📋</span> BIAS FACTORS</h3>
+          <div id="bias-factors" class="factors-list">
+            <p class="text-muted">Loading...</p>
+          </div>
+        </div>
+
+        <!-- India ADRs -->
+        <div class="card card-adrs">
+          <h3 class="card-title">
+            <span class="icon">🇺🇸</span> INDIA ADRs (US-LISTED)
+          </h3>
+          <table class="adr-table">
+            <thead>
+              <tr>
+                <th>ADR</th>
+                <th>NSE</th>
+                <th>PRICE ($)</th>
+                <th>CHG %</th>
+                <th>SIGNAL</th>
+              </tr>
+            </thead>
+            <tbody id="adr-tbody">
+              <tr>
+                <td colspan="5" class="text-muted">Loading...</td>
+              </tr>
+            </tbody>
+          </table>
+          <div id="adr-avg" class="adr-avg"></div>
+        </div>
+
+        <!-- India VIX -->
+        <div class="card card-vix">
+          <h3 class="card-title"><span class="icon">⚡</span> INDIA VIX</h3>
+          <div class="vix-container">
+            <div class="vix-value-row">
+              <span id="vix-value" class="vix-value">--</span>
+              <span id="vix-chg" class="vix-chg"></span>
+              <span id="vix-status" class="badge badge-neutral">--</span>
+            </div>
+            <div id="vix-detail" class="vix-detail text-muted">
+              &lt;14 Calm | 14-20 Caution | &gt;20 Fear
+            </div>
+          </div>
+        </div>
+
+        <!-- Dollar Index -->
+        <div class="card card-dollar">
+          <h3 class="card-title"><span class="icon">$</span> DOLLAR INDEX</h3>
+          <div class="dollar-row">
+            <span class="dollar-label">DXY</span>
+            <span id="dxy-value" class="dollar-value">--</span>
+            <span id="dxy-chg" class="dollar-chg"></span>
+          </div>
+          <div class="dollar-row">
+            <span class="dollar-label">USD/INR</span>
+            <span id="usdinr-value" class="dollar-value">--</span>
+            <span id="usdinr-chg" class="dollar-chg"></span>
+          </div>
+          <div class="text-muted" style="margin-top: 8px; font-size: 0.75rem">
+            Strong $ = Bearish for Indian equities
+          </div>
+        </div>
+
+        <!-- Global Indices -->
+        <div class="card card-indices">
+          <h3 class="card-title">
+            <span class="icon">🌐</span> GLOBAL INDICES
+          </h3>
+          <div id="global-indices" class="indices-grid">
+            <p class="text-muted">Loading...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB: STOCK SCREENER ==================== -->
+    <div id="tab-screener" class="tab-content">
+      <!-- Summary Cards -->
+      <div class="summary-cards">
+        <div class="summary-card">
+          <div id="sum-scanned" class="summary-value text-cyan">0</div>
+          <div class="summary-label">SCANNED</div>
+        </div>
+        <div class="summary-card">
+          <div id="sum-bullish" class="summary-value text-green">0</div>
+          <div class="summary-label">BULLISH</div>
+        </div>
+        <div class="summary-card">
+          <div id="sum-bearish" class="summary-value text-red">0</div>
+          <div class="summary-label">BEARISH</div>
+        </div>
+        <div class="summary-card">
+          <div id="sum-neutral" class="summary-value text-yellow">0</div>
+          <div class="summary-label">NEUTRAL</div>
+        </div>
+        <div
+          class="summary-card"
+          style="cursor: pointer"
+          onclick="showNewsStocks()"
+          title="Click to see stocks in news"
+        >
+          <div id="sum-news" class="summary-value text-white">
+            <span class="icon-sm">📰</span> <span id="sum-news-val">0</span>
+          </div>
+          <div class="summary-label">IN NEWS</div>
+        </div>
+        <div class="summary-card">
+          <div id="sum-avgscore" class="summary-value text-orange">0</div>
+          <div class="summary-label">AVG SCORE</div>
+        </div>
+        <div class="summary-card summary-date">
+          <div id="sum-updated" class="summary-value-sm text-muted">--</div>
+          <div class="summary-label">UPDATED</div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filters-bar">
+        <div class="filter-group">
+          <label>Bias</label>
+          <select id="filter-bias">
+            <option value="All">All</option>
+            <option value="BULLISH">Bullish</option>
+            <option value="BEARISH">Bearish</option>
+            <option value="NEUTRAL">Neutral</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Min Score</label>
+          <input
+            type="number"
+            id="filter-minscore"
+            value="0"
+            min="0"
+            max="100"
+            step="5"
+          />
+        </div>
+        <div class="filter-group">
+          <label>Search</label>
+          <input type="text" id="filter-search" placeholder="e.g. RELIANCE" />
+        </div>
+        <div class="filter-group">
+          <label>Sort</label>
+          <select id="filter-sort">
+            <option value="score">Score</option>
+            <option value="chg_pct">Change %</option>
+            <option value="ticker">Ticker</option>
+            <option value="volume">Volume</option>
+          </select>
+        </div>
+        <div class="filter-info">
+          <span class="badge badge-info"
+            >⏱ Timeframe: 1-Minute Candles | ORB: 5-min | PDH/PDL</span
+          >
+        </div>
+      </div>
+
+      <!-- Stock Table -->
+      <div class="table-container">
+        <table class="screener-table">
+          <thead>
+            <tr>
+              <th class="col-num">#</th>
+              <th class="col-ticker sortable" data-sort="ticker">TICKER</th>
+              <th class="col-price sortable" data-sort="price">PRICE</th>
+              <th class="col-chg sortable" data-sort="chg_pct">CHG %</th>
+              <th class="col-vol sortable" data-sort="vol_raw">VOL</th>
+              <th class="col-rvol sortable" data-sort="rvol">RVOL</th>
+              <th class="col-vwap sortable" data-sort="vwap">VWAP</th>
+              <th class="col-pdh sortable" data-sort="pdh">PDH</th>
+              <th class="col-pdl sortable" data-sort="pdl">PDL</th>
+              <th class="col-orb sortable" data-sort="orb_h">ORB-H</th>
+              <th class="col-orb sortable" data-sort="orb_l">ORB-L</th>
+              <th class="col-ind sortable" data-sort="rsi">RSI</th>
+              <th class="col-ind sortable" data-sort="macd">MACD</th>
+              <th class="col-ind sortable" data-sort="atr_pct">ATR%</th>
+              <th class="col-ind sortable" data-sort="adx">ADX</th>
+              <th
+                class="col-score sortable sort-active sort-desc"
+                data-sort="score"
+              >
+                SCORE
+              </th>
+              <th class="col-bias sortable" data-sort="bias">BIAS</th>
+              <th class="col-signals">SIGNALS</th>
+            </tr>
+          </thead>
+          <tbody id="screener-tbody">
+            <tr>
+              <td
+                colspan="18"
+                class="text-muted"
+                style="text-align: center; padding: 40px"
+              >
+                Loading stock data...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer Legend -->
+      <div class="screener-footer">
+        <div class="legend">
+          <span class="legend-title"
+            >ℹ Professional Intraday Strategies (all on 1-min candles, VWAP +
+            Volume confirmed)</span
+          >
+        </div>
+        <div class="legend-items">
+          <span class="legend-item"
+            ><span class="badge badge-signal-bullish">PDH Breakout</span> Price
+            vs Previous Day High/Low</span
+          >
+          <span class="legend-item"
+            ><span class="badge badge-signal-bullish">5m ORB Breakout</span>
+            Opening Range Breakout 5-min</span
+          >
+          <span class="legend-item"
+            ><span class="badge badge-signal-neutral">Volume Spike</span> RVOL >
+            2x</span
+          >
+          <span class="legend-item"
+            ><span class="badge badge-signal-bearish">VWAP Rejection</span>
+            Price vs VWAP</span
+          >
+          <span class="legend-item"
+            ><span class="badge badge-signal-bullish">RSI Oversold</span> RSI <
+            30</span
+          >
+          <span class="legend-item"
+            ><span class="badge badge-signal-bearish">MACD Bearish Cross</span>
+            MACD Crossover</span
+          >
+          <span class="legend-item"
+            ><span class="badge badge-signal-bearish">EMA Bearish</span> Price
+            vs EMA20</span
+          >
+          <span class="legend-item"
+            ><span class="badge badge-signal-bullish">Supertrend Buy</span> ADX
+            > 25 + Trend</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB: MARKET NEWS ==================== -->
+    <div id="tab-news" class="tab-content">
+      <div class="news-layout">
+        <!-- News List -->
+        <div class="news-main">
+          <h3 class="card-title"><span class="icon">📰</span> ALL NEWS</h3>
+          <div id="news-list" class="news-list">
+            <p class="text-muted">Loading news...</p>
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="news-sidebar">
+          <!-- Sentiment Filter -->
+          <div class="card">
+            <h3 class="card-title">
+              <span class="icon">📊</span> SENTIMENT
+              <small>(CLICK TO FILTER)</small>
+            </h3>
+            <div class="sentiment-cards">
+              <div class="sentiment-card" data-sentiment="BULLISH">
+                <span id="sent-bullish" class="sentiment-value text-green"
+                  >0</span
+                >
+                <span class="sentiment-label">Bullish</span>
+              </div>
+              <div class="sentiment-card" data-sentiment="NEUTRAL">
+                <span id="sent-neutral" class="sentiment-value text-yellow"
+                  >0</span
+                >
+                <span class="sentiment-label">Neutral</span>
+              </div>
+              <div class="sentiment-card" data-sentiment="BEARISH">
+                <span id="sent-bearish" class="sentiment-value text-red"
+                  >0</span
+                >
+                <span class="sentiment-label">Bearish</span>
+              </div>
+              <div class="sentiment-card active" data-sentiment="">
+                <span id="sent-total" class="sentiment-value text-cyan">0</span>
+                <span class="sentiment-label">All</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sources -->
+          <div class="card">
+            <h3 class="card-title"><span class="icon">📡</span> SOURCES</h3>
+            <ul id="sources-list" class="sources-list">
+              <li>Loading...</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB: AUTO TRADING ==================== -->
+    <div id="tab-trading" class="tab-content">
+      <!-- Trading Header -->
+      <div class="trading-header">
+        <div class="trading-mode">
+          <span id="trading-mode-label" class="trading-mode-label"
+            >PAPER MODE</span
+          >
+          <label class="toggle-switch">
+            <input type="checkbox" id="auto-trade-toggle" />
+            <span class="toggle-slider"></span>
+          </label>
+          <span id="auto-trade-label" class="auto-trade-label"
+            >Auto-Trade: OFF</span
+          >
+        </div>
+        <div class="trading-actions">
+          <button
+            id="btn-squareoff"
+            class="btn-danger"
+            onclick="manualSquareOff()"
+          >
+            Square Off All
+          </button>
+          <button
+            id="btn-telegram-test"
+            class="btn-secondary"
+            onclick="testTelegram()"
+          >
+            Test Telegram
+          </button>
+        </div>
+      </div>
+
+      <!-- Risk Dashboard -->
+      <div class="trading-risk-cards">
+        <div class="summary-card">
+          <div id="t-daily-pnl" class="summary-value text-green">0</div>
+          <div class="summary-label">DAILY P&L</div>
+        </div>
+        <div class="summary-card">
+          <div id="t-realised" class="summary-value text-cyan">0</div>
+          <div class="summary-label">REALISED</div>
+        </div>
+        <div class="summary-card">
+          <div id="t-unrealised" class="summary-value text-yellow">0</div>
+          <div class="summary-label">UNREALISED</div>
+        </div>
+        <div class="summary-card">
+          <div id="t-open-pos" class="summary-value text-orange">0/3</div>
+          <div class="summary-label">POSITIONS</div>
+        </div>
+        <div class="summary-card">
+          <div id="t-orders" class="summary-value text-white">0/10</div>
+          <div class="summary-label">ORDERS TODAY</div>
+        </div>
+        <div class="summary-card">
+          <div id="t-win-rate" class="summary-value text-green">0%</div>
+          <div class="summary-label">WIN RATE</div>
+        </div>
+        <div class="summary-card">
+          <div id="t-halted" class="summary-value text-muted">No</div>
+          <div class="summary-label">HALTED</div>
+        </div>
+      </div>
+
+      <!-- Active Positions -->
+      <div class="card" style="margin-bottom: 14px">
+        <h3 class="card-title">
+          <span class="icon">&#x1F4CA;</span> ACTIVE POSITIONS
+        </h3>
+        <div class="table-container">
+          <table class="screener-table trading-table">
+            <thead>
+              <tr>
+                <th>TICKER</th>
+                <th>TYPE</th>
+                <th>STRIKE</th>
+                <th>ENTRY</th>
+                <th>LTP</th>
+                <th>QTY</th>
+                <th>P&L</th>
+                <th>SL</th>
+                <th>TSL</th>
+                <th>T1</th>
+                <th>T2</th>
+                <th>PHASE</th>
+                <th>SCORE</th>
+              </tr>
+            </thead>
+            <tbody id="positions-tbody">
+              <tr>
+                <td
+                  colspan="13"
+                  class="text-muted"
+                  style="text-align: center; padding: 30px"
+                >
+                  No active positions
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Trade Log -->
+      <div class="card" style="margin-bottom: 14px">
+        <h3 class="card-title">
+          <span class="icon">&#x1F4DD;</span> TRADE LOG
+        </h3>
+        <div class="table-container">
+          <table class="screener-table trading-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>TICKER</th>
+                <th>TYPE</th>
+                <th>ENTRY</th>
+                <th>EXIT</th>
+                <th>QTY</th>
+                <th>P&L</th>
+                <th>REASON</th>
+                <th>PHASE</th>
+                <th>SCORE</th>
+              </tr>
+            </thead>
+            <tbody id="tradelog-tbody">
+              <tr>
+                <td
+                  colspan="10"
+                  class="text-muted"
+                  style="text-align: center; padding: 30px"
+                >
+                  No trades today
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Trading Config -->
+      <div class="card">
+        <h3 class="card-title">
+          <span class="icon">&#x2699;</span> TRADING CONFIGURATION
+        </h3>
+        <div id="trading-config" class="trading-config-grid">
+          <p class="text-muted">Loading configuration...</p>
+        </div>
+      </div>
+
+      <!-- Replay Simulator -->
+      <div class="card">
+        <h3 class="card-title">
+          <span class="icon">&#x23F1;</span> REPLAY SIMULATOR
+        </h3>
+        <p class="text-muted" style="margin-bottom: 10px">
+          Test alerts with historical data (market closed). Uses Kite historical
+          candles + simulated option premiums via Black-Scholes.
+        </p>
+        <div class="sim-form">
+          <div class="sim-row">
+            <label>Date:</label>
+            <input type="date" id="sim-date" class="sim-input" />
+          </div>
+          <div class="sim-row">
+            <label>Stocks (comma-separated):</label>
+            <input
+              type="text"
+              id="sim-stocks"
+              class="sim-input"
+              placeholder="RELIANCE,HDFCBANK,INFY"
+            />
+          </div>
+          <div class="sim-row">
+            <label>
+              <input type="checkbox" id="sim-telegram" checked /> Send Telegram
+              Alerts
+            </label>
+          </div>
+          <div class="sim-row">
+            <button
+              id="btn-simulate"
+              class="btn-secondary"
+              onclick="runSimulation()"
+            >
+              Run Simulation
+            </button>
+            <span id="sim-status" class="sim-status"></span>
+          </div>
+        </div>
+        <div id="sim-results" style="display: none; margin-top: 15px">
+          <h4>Results</h4>
+          <div id="sim-results-content"></div>
+        </div>
+      </div>
+    </div>
+    <script src="/static/js/app.js"></script>
+
+    <!-- IN NEWS Stocks Popup -->
+    <div id="news-stocks-popup" class="news-stocks-popup hidden">
+      <div class="news-stocks-content">
+        <div class="news-stocks-header">
+          <h3>📰 Stocks Mentioned in News</h3>
+          <button class="news-stocks-close" onclick="closeNewsStocksPopup()">
+            &times;
+          </button>
+        </div>
+        <div id="news-stocks-body" class="news-stocks-body">
+          <p class="text-muted">Loading...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TradingView Chart Modal -->
+    <div id="chart-modal" class="chart-modal hidden">
+      <div class="chart-modal-content">
+        <div class="chart-modal-header">
+          <span id="chart-modal-title" class="chart-modal-title">RELIANCE</span>
+          <div class="chart-modal-actions">
+            <a
+              id="chart-link-kite"
+              href="#"
+              target="_blank"
+              class="chart-ext-link"
+              title="Open in Kite"
+              >🔗 Kite</a
+            >
+            <a
+              id="chart-link-tv"
+              href="#"
+              target="_blank"
+              class="chart-ext-link"
+              title="Open in TradingView"
+              >📈 TradingView</a
+            >
+            <button class="chart-modal-close" onclick="closeChartModal()">
+              &times;
+            </button>
+          </div>
+        </div>
+        <div id="chart-container" class="chart-container"></div>
+      </div>
+    </div>
+  </body>
+</html>
